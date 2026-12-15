@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT-0
+---
+galaxy_info:
+  author: Lester Guerzon
+  description: Wazuh Server Ansible role
+  company: guerzon.net
+  role_name: wazuh_server
+  namespace: guerzon
+  issue_tracker_url: https://github.com/guerzon/wazuh-server/issues
+  license: MIT
+  min_ansible_version: "2.2"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - resolute
+  galaxy_tags:
+    - siem
+    - security
+    - wazuh
+
+dependencies: []

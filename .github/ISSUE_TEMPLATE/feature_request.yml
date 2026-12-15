@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+---
+name: Feature request
+description: Suggest an improvement or a missing control
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like?
+      description: Include the Linux distribution if it applies.
+    validations:
+      required: true

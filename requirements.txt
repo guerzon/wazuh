@@ -1,0 +1,5 @@
+ansible-core~=2.22
+ansible-lint~=26.11
+molecule~=26.12
+yamllint~=1.38
+zizmor~=1.33
