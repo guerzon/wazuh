@@ -6,24 +6,32 @@
   vars:
     indexer_url: https://localhost:9200
     indexer_ca: /etc/wazuh-indexer/export/ca.pem
+    manager_api_url: https://localhost:55000
+    wazuh_components:
+      - wazuh-indexer
+      - wazuh-manager
 
   tasks:
 
     - name: Gather package facts
       ansible.builtin.package_facts:
 
-    - name: Check wazuh-indexer is installed
+    - name: Check Wazuh components are installed
       ansible.builtin.assert:
-        that: "'wazuh-indexer' in ansible_facts.packages"
+        that: item in ansible_facts.packages
+        quiet: true
+      loop: "{{ wazuh_components }}"
 
     - name: Gather service facts
       ansible.builtin.service_facts:
 
-    - name: Check wazuh-indexer is running and enabled
+    - name: Check Wazuh services are running and enabled
       ansible.builtin.assert:
         that:
-          - ansible_facts.services['wazuh-indexer.service'].state == 'running'
-          - ansible_facts.services['wazuh-indexer.service'].status == 'enabled'
+          - ansible_facts.services[item ~ '.service'].state == 'running'
+          - ansible_facts.services[item ~ '.service'].status == 'enabled'
+        quiet: true
+      loop: "{{ wazuh_components }}"
 
     - name: Stat indexer passwords file
       ansible.builtin.stat:
@@ -82,3 +90,42 @@
         password: not-the-password
         force_basic_auth: true
         status_code: 401
+
+    # # The manager API serves a self-signed certificate.
+    # - name: Authenticate to the manager API with the configured passwords
+    #   ansible.builtin.uri:
+    #     url: "{{ manager_api_url }}/security/user/authenticate"
+    #     method: POST
+    #     user: "{{ item.user }}"
+    #     password: "{{ item.password }}"
+    #     force_basic_auth: true
+    #     validate_certs: false
+    #   register: manager_auth
+    #   until: manager_auth.status == 200
+    #   retries: 30
+    #   delay: 5
+    #   loop:
+    #     - {user: wazuh, password: "{{ manager_api_password }}"}
+    #     - {user: wazuh-wui, password: "{{ manager_wui_password }}"}
+    #   loop_control:
+    #     label: "{{ item.user }}"
+    #   no_log: true
+
+    # - name: Check the manager API issued tokens
+    #   ansible.builtin.assert:
+    #     that: item.json.data.token | default('') | length > 0
+    #     quiet: true
+    #   loop: "{{ manager_auth.results }}"
+    #   loop_control:
+    #     label: "{{ item.item.user }}"
+    #   no_log: true
+
+    # - name: Query manager API with a wrong password
+    #   ansible.builtin.uri:
+    #     url: "{{ manager_api_url }}/security/user/authenticate"
+    #     method: POST
+    #     user: wazuh
+    #     password: not-the-password
+    #     force_basic_auth: true
+    #     validate_certs: false
+    #     status_code: 401
