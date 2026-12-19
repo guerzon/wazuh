@@ -1,3 +1,79 @@
-# SPDX-License-Identifier: MIT-0
+# SPDX-License-Identifier: MIT
 ---
-# tasks file for wazuh-server
+
+- name: Create /etc/wazuh-indexer
+  ansible.builtin.file:
+    path: /etc/wazuh-indexer
+    state: directory
+    mode: "0750"
+
+- name: Copy indexer passwords
+  ansible.builtin.template:
+    src: indexer.env.j2
+    dest: /etc/wazuh-indexer/local.env
+    mode: "0600"
+
+- name: Install on Ubuntu
+  ansible.builtin.import_tasks: Ubuntu.yml
+  when: ansible_facts['distribution'] == "Ubuntu"
+
+- name: Configure JVM options
+  ansible.builtin.template:
+    src: jvm.options.j2
+    dest: /etc/wazuh-indexer/jvm.options
+    owner: root
+    group: wazuh-indexer
+    mode: "0640"
+  notify:
+    - Restart wazuh-indexer
+
+- name: Start and enable the wazuh-indexer service
+  ansible.builtin.service:
+    name: wazuh-indexer
+    state: started
+    enabled: true
+
+- name: Check initialization status
+  ansible.builtin.stat:
+    path: /etc/wazuh-indexer/init-done
+  register: check_init
+
+- name: Initialize the cluster
+  ansible.builtin.command: /usr/share/wazuh-indexer/bin/indexer-security-init.sh
+  when:
+    - not check_init.stat.exists
+  changed_when: false
+  register: init_output
+
+- name: Print the init_output
+  ansible.builtin.debug:
+    var: init_output.stdout
+  when:
+    - not check_init.stat.exists
+
+- name: Fail when the initialization fails
+  ansible.builtin.fail:
+    msg: "wazuh-indexer initialization failed. Output: {{ init_output.stdout }}"
+  when:
+    - not check_init.stat.exists
+    - "'Done with success' not in init_output.stdout"
+
+- name: Create /etc/wazuh-indexer/init-done
+  ansible.builtin.file:
+    path: /etc/wazuh-indexer/init-done
+    mode: "0640"
+    owner: root
+    group: wazuh-indexer
+
+# curl --cacert /etc/wazuh-indexer/export/ca.pem -u admin https://localhost:9200
+- name: Check wazuh-indexer health
+  ansible.builtin.uri:
+    url: https://localhost:9200
+    ca_path: /etc/wazuh-indexer/export/ca.pem
+    user: admin
+    password: "{{ indexer_admin_password }}"
+  register: health_output
+
+- name: Print health check output
+  ansible.builtin.debug:
+    var: health_output.json

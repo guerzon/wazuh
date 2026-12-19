@@ -3,5 +3,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/guerzon/wazuh-server/security/advisories/new
+    url: https://github.com/guerzon/wazuh/security/advisories/new
     about: Please report vulnerabilities privately.

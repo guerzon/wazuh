@@ -1,3 +1,7 @@
-# SPDX-License-Identifier: MIT-0
+# SPDX-License-Identifier: MIT
 ---
-# defaults file for wazuh-server
+# defaults file for wazuh
+
+# Indexer
+indexer_jvm_xms: "3g"
+indexer_jvm_xmx: "3g"

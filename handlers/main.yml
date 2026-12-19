@@ -1,3 +1,7 @@
-# SPDX-License-Identifier: MIT-0
+# SPDX-License-Identifier: MIT
 ---
-# handlers file for wazuh-server
+# handlers file for wazuh
+- name: Restart wazuh-indexer
+  ansible.builtin.service:
+    name: wazuh-indexer
+    state: restarted

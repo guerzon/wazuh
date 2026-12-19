@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+---
+- name: Install dependencies
+  ansible.builtin.apt:
+    name:
+      - iproute2
+      - openssl
+      - passwd
+      - gnupg
+      - apt-transport-https
+      - curl
+    state: present
+    update_cache: true
+
+- name: Add the APT repository
+  ansible.builtin.deb822_repository:
+    name: wazuh
+    types: deb
+    uris: https://packages.wazuh.com/production/5.x/apt
+    suites: stable
+    components: main
+    architectures: amd64
+    signed_by: https://packages.wazuh.com/key/GPG-KEY-WAZUH
+
+- name: Install wazuh-indexer
+  ansible.builtin.apt:
+    name: wazuh-indexer
+    state: present
+    update_cache: true
