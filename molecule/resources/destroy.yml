@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+---
+- name: Destroy
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Delete VM
+      ansible.builtin.command: incus delete --force {{ item.name }}
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: deleted
+      changed_when: deleted.rc == 0
+      failed_when: deleted.rc != 0 and 'not found' not in deleted.stderr
+
+    - name: Clear instance config
+      ansible.builtin.copy:
+        content: "[]\n"
+        dest: "{{ molecule_instance_config }}"
+        mode: "0600"

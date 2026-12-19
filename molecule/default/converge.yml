@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: MIT
+---
+- name: Converge
+  hosts: wazuh_server
+  roles:
+    - guerzon.wazuh_server

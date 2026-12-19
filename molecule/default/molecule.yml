@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+---
+dependency:
+  name: galaxy
+  options:
+    requirements-file: requirements.yml
+
+driver:
+  name: default
+
+platforms:
+  - name: molecule-wazuhsrv-ubuntu2604
+    image: images:ubuntu/26.04
+    groups: [wazuh_server]
+    cpus: 2
+    memory: '4GiB'
+    disk: '15GiB'
+  - name: molecule-wazuhsrv-debian13
+    image: images:debian/13
+    groups: [wazuh_server]
+    cpus: 2
+    memory: '4GiB'
+    disk: '15GiB'
+
+provisioner:
+  name: ansible
+  playbooks:
+    create: ../resources/create.yml
+    destroy: ../resources/destroy.yml
+  inventory:
+    group_vars:
+      wazuh_server:
+        indexer_jvm_xms: 2g
+        indexer_jvm_xmx: 2g
+        indexer_admin_password: 1MoleculeP@ss
+        indexer_kibanaserver_password: 1MoleculeP@ss
+        indexer_manager_password: 1MoleculeP@ss
+        manager_api_password: 1MoleculeP@ss
+        manager_wui_password: 1MoleculeP@ss
+
+verifier:
+  name: ansible

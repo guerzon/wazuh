@@ -15,15 +15,10 @@
 - name: Add the APT repository
   ansible.builtin.deb822_repository:
     name: wazuh
+    install_python_debian: true
     types: deb
     uris: https://packages.wazuh.com/production/5.x/apt
     suites: stable
     components: main
     architectures: amd64
     signed_by: https://packages.wazuh.com/key/GPG-KEY-WAZUH
-
-- name: Install wazuh-indexer
-  ansible.builtin.apt:
-    name: wazuh-indexer
-    state: present
-    update_cache: true

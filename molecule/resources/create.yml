@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MIT
+---
+- name: Create
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Create VM
+      ansible.builtin.command: >-
+        incus init {{ item.image }} {{ item.name }} --vm
+        -c limits.cpu={{ item.cpus }}
+        -c limits.memory={{ item.memory }}
+        -d root,size={{ item.disk }}
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    - name: Start VM
+      ansible.builtin.command: incus start {{ item.name }}
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    - name: Wait for VM to boot
+      ansible.builtin.command: incus exec {{ item.name }} -- systemctl is-system-running --wait
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: boot
+      until: boot.stdout in ['running', 'degraded']
+      retries: 30
+      delay: 5
+      failed_when: boot.stdout not in ['running', 'degraded']
+      changed_when: false
+
+    - name: Write instance config
+      ansible.builtin.copy:
+        content: |
+          {% for p in molecule_yml.platforms %}
+          - instance: {{ p.name }}
+            address: {{ p.name }}
+            connection: community.general.incus
+          {% endfor %}
+        dest: "{{ molecule_instance_config }}"
+        mode: "0600"
