@@ -33,29 +33,22 @@
     state: started
     enabled: true
 
-- name: Check initialization status
-  ansible.builtin.stat:
-    path: /etc/wazuh-indexer/init-done
-  register: check_init
-
 - name: Initialize the cluster
   ansible.builtin.command: /usr/share/wazuh-indexer/bin/indexer-security-init.sh
-  when:
-    - not check_init.stat.exists
+  args:
+    creates: /etc/wazuh-indexer/init-done
   changed_when: false
   register: init_output
 
 - name: Print the init_output
   ansible.builtin.debug:
-    var: init_output.stdout
-  when:
-    - not check_init.stat.exists
+    var: init_output
 
 - name: Fail when the initialization fails
   ansible.builtin.fail:
     msg: "wazuh-indexer initialization failed. Output: {{ init_output.stdout }}"
   when:
-    - not check_init.stat.exists
+    - "'skipped' not in init_output.stdout"
     - "'Done with success' not in init_output.stdout"
 
 - name: Create /etc/wazuh-indexer/init-done
@@ -64,6 +57,9 @@
     mode: "0640"
     owner: root
     group: wazuh-indexer
+    state: touch
+    access_time: preserve
+    modification_time: preserve
 
 # curl --cacert /etc/wazuh-indexer/export/ca.pem -u admin https://localhost:9200
 - name: Check wazuh-indexer health
