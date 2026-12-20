@@ -81,7 +81,7 @@
       user: admin
       password: "{{ monopass }}"
     register: health_output
-    retries: 5
+    retries: 10
     delay: 10
     until: health_output.status == 200
 
@@ -144,7 +144,7 @@
       password: "{{ monopass }}"
       force_basic_auth: true
     register: manager_auth
-    retries: 5
+    retries: 10
     delay: 10
     until: manager_auth.status == 200
 
