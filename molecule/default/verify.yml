@@ -40,165 +40,165 @@
     - name: Test Wazuh Indexer
       block:
 
-      - name: Stat indexer passwords file
-        ansible.builtin.stat:
-          path: /etc/wazuh-indexer/export/credentials.env
-        register: local_env
+        - name: Stat indexer passwords file
+          ansible.builtin.stat:
+            path: /etc/wazuh-indexer/export/credentials.env
+          register: local_env
 
-      - name: Check indexer passwords file is private
-        ansible.builtin.assert:
-          that:
-            - local_env.stat.exists
-            - local_env.stat.mode == '0600'
-            - local_env.stat.pw_name == 'root'
+        - name: Check indexer passwords file is private
+          ansible.builtin.assert:
+            that:
+              - local_env.stat.exists
+              - local_env.stat.mode == '0600'
+              - local_env.stat.pw_name == 'root'
 
-      - name: Read JVM options
-        ansible.builtin.slurp:
-          src: /etc/wazuh-indexer/jvm.options
-        register: jvm_options
+        - name: Read JVM options
+          ansible.builtin.slurp:
+            src: /etc/wazuh-indexer/jvm.options
+          register: jvm_options
 
-      - name: Check JVM heap matches role variables
-        ansible.builtin.assert:
-          that:
-            - ('-Xms' ~ indexer_jvm_xms) in (jvm_options.content | b64decode).splitlines()
-            - ('-Xmx' ~ indexer_jvm_xmx) in (jvm_options.content | b64decode).splitlines()
+        - name: Check JVM heap matches role variables
+          ansible.builtin.assert:
+            that:
+              - ('-Xms' ~ indexer_jvm_xms) in (jvm_options.content | b64decode).splitlines()
+              - ('-Xmx' ~ indexer_jvm_xmx) in (jvm_options.content | b64decode).splitlines()
 
-      - name: Stat cluster initialization marker
-        ansible.builtin.stat:
-          path: /etc/wazuh-indexer/init-done
-        register: init_done
+        - name: Stat cluster initialization marker
+          ansible.builtin.stat:
+            path: /etc/wazuh-indexer/init-done
+          register: init_done
 
-      - name: Check cluster was initialized
-        ansible.builtin.assert:
-          that: init_done.stat.exists
+        - name: Check cluster was initialized
+          ansible.builtin.assert:
+            that: init_done.stat.exists
 
-      - name: Query cluster health as admin
-        ansible.builtin.uri:
-          url: "{{ indexer_url }}/_cluster/health"
-          ca_path: "{{ indexer_ca }}"
-          user: admin
-          password: "{{ monopass }}"
-          force_basic_auth: true
-        register: cluster_health
-        until: cluster_health.status == 200
-        retries: 30
-        delay: 5
+        - name: Query cluster health as admin
+          ansible.builtin.uri:
+            url: "{{ indexer_url }}/_cluster/health"
+            ca_path: "{{ indexer_ca }}"
+            user: admin
+            password: "{{ monopass }}"
+            force_basic_auth: true
+          register: cluster_health
+          until: cluster_health.status == 200
+          retries: 30
+          delay: 5
 
-      - name: Check cluster is healthy
-        ansible.builtin.assert:
-          that: cluster_health.json.status in ['green', 'yellow']
-          fail_msg: "Cluster status is {{ cluster_health.json.status }}"
+        - name: Check cluster is healthy
+          ansible.builtin.assert:
+            that: cluster_health.json.status in ['green', 'yellow']
+            fail_msg: "Cluster status is {{ cluster_health.json.status }}"
 
-      - name: Query indexer with wrong password
-        ansible.builtin.uri:
-          url: "{{ indexer_url }}"
-          ca_path: "{{ indexer_ca }}"
-          user: admin
-          password:  R@ndom12345
-          force_basic_auth: true
-          status_code: 401
+        - name: Query indexer with wrong password
+          ansible.builtin.uri:
+            url: "{{ indexer_url }}"
+            ca_path: "{{ indexer_ca }}"
+            user: admin
+            password: R@ndom12345
+            force_basic_auth: true
+            status_code: 401
 
     - name: Test Wazuh Manager
       block:
 
-      - name: Authenticate to the manager API with the configured passwords
-        ansible.builtin.uri:
-          url: "{{ manager_api_url }}/security/user/authenticate"
-          ca_path: "{{ manager_ca }}"
-          method: POST
-          user: "{{ item.user }}"
-          password: "{{ item.password }}"
-          force_basic_auth: true
-        register: manager_auth
-        until: manager_auth.status == 200
-        retries: 30
-        delay: 5
-        loop:
-          - {user: wazuh, password: "{{ monopass }}"}
-          - {user: wazuh-internal-client, password: "{{ monopass }}"}
-        loop_control:
-          label: "{{ item.user }}"
-        no_log: true
+        - name: Authenticate to the manager API with the configured passwords
+          ansible.builtin.uri:
+            url: "{{ manager_api_url }}/security/user/authenticate"
+            ca_path: "{{ manager_ca }}"
+            method: POST
+            user: "{{ item.user }}"
+            password: "{{ item.password }}"
+            force_basic_auth: true
+          register: manager_auth
+          until: manager_auth.status == 200
+          retries: 30
+          delay: 5
+          loop:
+            - {user: wazuh, password: "{{ monopass }}"}
+            - {user: wazuh-internal-client, password: "{{ monopass }}"}
+          loop_control:
+            label: "{{ item.user }}"
+          no_log: true
 
-      - name: Check the manager API issued tokens
-        ansible.builtin.assert:
-          that: item.json.data.token | default('') | length > 0
-          quiet: true
-        loop: "{{ manager_auth.results }}"
-        loop_control:
-          label: "{{ item.item.user }}"
-        no_log: true
+        - name: Check the manager API issued tokens
+          ansible.builtin.assert:
+            that: item.json.data.token | default('') | length > 0
+            quiet: true
+          loop: "{{ manager_auth.results }}"
+          loop_control:
+            label: "{{ item.item.user }}"
+          no_log: true
 
-      - name: Query manager API with wrong password
-        ansible.builtin.uri:
-          url: "{{ manager_api_url }}/security/user/authenticate"
-          ca_path: "{{ manager_ca }}"
-          method: POST
-          user: wazuh
-          password:  R@ndom12345
-          force_basic_auth: true
-          status_code: 401
+        - name: Query manager API with wrong password
+          ansible.builtin.uri:
+            url: "{{ manager_api_url }}/security/user/authenticate"
+            ca_path: "{{ manager_ca }}"
+            method: POST
+            user: wazuh
+            password: R@ndom12345
+            force_basic_auth: true
+            status_code: 401
 
     - name: Wazuh Dashboard
       block:
 
-      - name: Stat dashboard node options
-        ansible.builtin.stat:
-          path: /etc/wazuh-dashboard/node.options
-        register: node_options_file
+        - name: Stat dashboard node options
+          ansible.builtin.stat:
+            path: /etc/wazuh-dashboard/node.options
+          register: node_options_file
 
-      - name: Check dashboard node options permissions
-        ansible.builtin.assert:
-          that:
-            - node_options_file.stat.exists
-            - node_options_file.stat.mode == '0640'
-            - node_options_file.stat.pw_name == 'root'
-            - node_options_file.stat.gr_name == 'wazuh-dashboard'
+        - name: Check dashboard node options permissions
+          ansible.builtin.assert:
+            that:
+              - node_options_file.stat.exists
+              - node_options_file.stat.mode == '0640'
+              - node_options_file.stat.pw_name == 'root'
+              - node_options_file.stat.gr_name == 'wazuh-dashboard'
 
-      - name: Read dashboard node options
-        ansible.builtin.slurp:
-          src: /etc/wazuh-dashboard/node.options
-        register: node_options
+        - name: Read dashboard node options
+          ansible.builtin.slurp:
+            src: /etc/wazuh-dashboard/node.options
+          register: node_options
 
-      - name: Check dashboard does not exit on unhandled promise rejections
-        ansible.builtin.assert:
-          that: "'--unhandled-rejections=warn' in (node_options.content | b64decode).splitlines()"
+        - name: Check dashboard does not exit on unhandled promise rejections
+          ansible.builtin.assert:
+            that: "'--unhandled-rejections=warn' in (node_options.content | b64decode).splitlines()"
 
-      - name: Query dashboard status as admin
-        ansible.builtin.uri:
-          url: "{{ dashboard_url }}/api/status"
-          ca_path: "{{ dashboard_ca }}"
-          user: admin
-          password: "{{ monopass }}"
-          force_basic_auth: true
-        register: dashboard_status
-        until:
-          - dashboard_status.status == 200
-          - dashboard_status.json.status.overall.state | default('') == 'green'
-        retries: 60
-        delay: 5
+        - name: Query dashboard status as admin
+          ansible.builtin.uri:
+            url: "{{ dashboard_url }}/api/status"
+            ca_path: "{{ dashboard_ca }}"
+            user: admin
+            password: "{{ monopass }}"
+            force_basic_auth: true
+          register: dashboard_status
+          until:
+            - dashboard_status.status == 200
+            - dashboard_status.json.status.overall.state | default('') == 'green'
+          retries: 60
+          delay: 5
 
-      - name: Query dashboard status without credentials
-        ansible.builtin.uri:
-          url: "{{ dashboard_url }}/api/status"
-          ca_path: "{{ dashboard_ca }}"
-          status_code: 401
+        - name: Query dashboard status without credentials
+          ansible.builtin.uri:
+            url: "{{ dashboard_url }}/api/status"
+            ca_path: "{{ dashboard_ca }}"
+            status_code: 401
 
-      - name: Query dashboard status with wrong password
-        ansible.builtin.uri:
-          url: "{{ dashboard_url }}/api/status"
-          ca_path: "{{ dashboard_ca }}"
-          user: admin
-          password:  R@ndom12345
-          force_basic_auth: true
-          status_code: 401
+        - name: Query dashboard status with wrong password
+          ansible.builtin.uri:
+            url: "{{ dashboard_url }}/api/status"
+            ca_path: "{{ dashboard_ca }}"
+            user: admin
+            password: R@ndom12345
+            force_basic_auth: true
+            status_code: 401
 
-      - name: Check dashboard serves the login page
-        ansible.builtin.uri:
-          url: "{{ dashboard_url }}/app/login"
-          ca_path: "{{ dashboard_ca }}"
-          return_content: true
-        register: dashboard_login
-        failed_when: >-
-          dashboard_login.status != 200
-          or '<html' not in dashboard_login.content | lower
+        - name: Check dashboard serves the login page
+          ansible.builtin.uri:
+            url: "{{ dashboard_url }}/app/login"
+            ca_path: "{{ dashboard_ca }}"
+            return_content: true
+          register: dashboard_login
+          failed_when: >-
+            dashboard_login.status != 200
+            or '<html' not in dashboard_login.content | lower
