@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
 
+export PATH := $(CURDIR)/.venv/bin:$(PATH)
+
 .PHONY: deps lint test converge verify destroy
 
 .venv/bin/activate: requirements.lock.txt
