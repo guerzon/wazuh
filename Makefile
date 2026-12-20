@@ -10,10 +10,13 @@ export PATH := $(CURDIR)/.venv/bin:$(PATH)
 	pip install -r requirements.lock.txt
 	@touch $@
 
-lint: .venv/bin/activate
+deps: .venv/bin/activate
+	ansible-galaxy collection install -r requirements.yml
+
+lint: deps
 	yamllint --strict .
 	ansible-lint
 	zizmor --offline .
 
-test converge verify destroy: .venv/bin/activate
+test converge verify destroy: deps
 	molecule $@
