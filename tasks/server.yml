@@ -46,7 +46,7 @@
       state: started
       enabled: true
 
-  - name: Initialize the cluster
+  - name: Initialize the indexer
     ansible.builtin.command: /usr/share/wazuh-indexer/bin/indexer-security-init.sh
     args:
       creates: /etc/wazuh-indexer/init-done
@@ -181,7 +181,7 @@
       password: "{{ monopass }}"
       force_basic_auth: true
     register: dashboard_status
-    retries: 5
+    retries: 10
     delay: 10
     until: dashboard_status.status == 200
 
