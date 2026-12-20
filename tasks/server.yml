@@ -55,7 +55,7 @@
 
   - name: Print the init_output
     ansible.builtin.debug:
-      var: init_output
+      var: init_output.stdout | default('')
 
   - name: Fail when the initialization fails
     ansible.builtin.fail:
@@ -74,17 +74,20 @@
       access_time: preserve
       modification_time: preserve
 
-  - name: Check wazuh-indexer health
+  - name: Get wazuh-indexer health
     ansible.builtin.uri:
       url: https://localhost:9200
-      ca_path: /etc/wazuh-indexer/export/ca.pem
+      ca_path: /etc/wazuh-indexer/ca/root-ca.pem
       user: admin
       password: "{{ monopass }}"
     register: health_output
+    retries: 5
+    delay: 10
+    until: health_output.status == 200
 
   - name: Print health check output
     ansible.builtin.debug:
-      var: health_output.json
+      var: health_output.json | default('')
 
 - name: Install Wazuh Manager
   block:
@@ -123,7 +126,7 @@
       state: started
       enabled: true
 
-  - name: Check cluster
+  - name: Check manager using cluster control
     ansible.builtin.command: /var/wazuh-manager/bin/cluster_control -l
     changed_when: false
     register: cluster_status
@@ -131,6 +134,19 @@
   - name: Print cluster status
     ansible.builtin.debug:
       msg: "{{ cluster_status.stdout.split('\n') }}"
+
+  - name: Get wazuh-manager health
+    ansible.builtin.uri:
+      url: "https://localhost:55000/security/user/authenticate"
+      ca_path: "/etc/wazuh-manager/ca/root-ca.pem"
+      method: POST
+      user: wazuh
+      password: "{{ monopass }}"
+      force_basic_auth: true
+    register: manager_auth
+    retries: 5
+    delay: 10
+    until: manager_auth.status == 200
 
 - name: Install Wazuh Dashboard
   block:
@@ -156,3 +172,28 @@
       name: wazuh-dashboard
       state: started
       enabled: true
+
+  - name: Get wazuh-dashboard status
+    ansible.builtin.uri:
+      url: https://localhost/api/status
+      ca_path: /etc/wazuh-dashboard/ca/root-ca.pem
+      user: admin
+      password: "{{ monopass }}"
+      force_basic_auth: true
+    register: dashboard_status
+    retries: 5
+    delay: 10
+    until: dashboard_status.status == 200
+
+  - name: Print dashboard_status
+    ansible.builtin.debug:
+      var: dashboard_status.json.status.overall
+    when: dashboard_status is not skipped
+
+  - name: Fail when the dashboard is not green
+    ansible.builtin.fail:
+      msg: "Dashboard is not available. Output: {{ dashboard_status.json | default('') }}"
+    check_mode: false
+    when:
+    - dashboard_status is not skipped
+    - dashboard_status.json.status.overall.state | default('') != "green"

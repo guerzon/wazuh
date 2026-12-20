@@ -5,11 +5,11 @@
   gather_facts: true
   vars:
     indexer_url: https://localhost:9200
-    indexer_ca: /etc/wazuh-indexer/export/ca.pem
-    manager_ca: /etc/wazuh-manager/ca/root-ca.pem
-    dashboard_ca: /etc/wazuh-dashboard/ca/root-ca.pem
     manager_api_url: https://localhost:55000
     dashboard_url: https://localhost
+    indexer_ca: /etc/wazuh-indexer/ca/root-ca.pem
+    manager_ca: /etc/wazuh-manager/ca/root-ca.pem
+    dashboard_ca: /etc/wazuh-dashboard/ca/root-ca.pem
     wazuh_components:
       - wazuh-indexer
       - wazuh-manager
@@ -63,31 +63,31 @@
               - ('-Xms' ~ indexer_jvm_xms) in (jvm_options.content | b64decode).splitlines()
               - ('-Xmx' ~ indexer_jvm_xmx) in (jvm_options.content | b64decode).splitlines()
 
-        - name: Stat cluster initialization marker
+        - name: Stat indexer initialization marker
           ansible.builtin.stat:
             path: /etc/wazuh-indexer/init-done
           register: init_done
 
-        - name: Check cluster was initialized
+        - name: Check indexer was initialized
           ansible.builtin.assert:
             that: init_done.stat.exists
 
-        - name: Query cluster health as admin
+        - name: Query indexer health as admin
           ansible.builtin.uri:
             url: "{{ indexer_url }}/_cluster/health"
             ca_path: "{{ indexer_ca }}"
             user: admin
             password: "{{ monopass }}"
             force_basic_auth: true
-          register: cluster_health
-          until: cluster_health.status == 200
-          retries: 30
-          delay: 5
+          register: indexer_health
+          retries: 5
+          delay: 10
+          until: indexer_health.status == 200
 
-        - name: Check cluster is healthy
+        - name: Check indexer is healthy
           ansible.builtin.assert:
-            that: cluster_health.json.status in ['green', 'yellow']
-            fail_msg: "Cluster status is {{ cluster_health.json.status }}"
+            that: indexer_health.json.status in ['green', 'yellow']
+            fail_msg: "Indexer status is {{ indexer_health.json.status }}"
 
         - name: Query indexer with wrong password
           ansible.builtin.uri:
@@ -110,15 +110,14 @@
             password: "{{ item.password }}"
             force_basic_auth: true
           register: manager_auth
+          retries: 5
+          delay: 10
           until: manager_auth.status == 200
-          retries: 30
-          delay: 5
           loop:
             - {user: wazuh, password: "{{ monopass }}"}
             - {user: wazuh-internal-client, password: "{{ monopass }}"}
           loop_control:
             label: "{{ item.user }}"
-          no_log: true
 
         - name: Check the manager API issued tokens
           ansible.builtin.assert:
@@ -127,7 +126,6 @@
           loop: "{{ manager_auth.results }}"
           loop_control:
             label: "{{ item.item.user }}"
-          no_log: true
 
         - name: Query manager API with wrong password
           ansible.builtin.uri:
