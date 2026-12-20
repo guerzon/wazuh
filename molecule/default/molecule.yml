@@ -13,13 +13,13 @@ platforms:
     image: images:ubuntu/26.04
     groups: [wazuh_server]
     cpus: 2
-    memory: '6GiB'
+    memory: '8GiB'
     disk: '15GiB'
   - name: molecule-wazuhsrv-debian13
     image: images:debian/13
     groups: [wazuh_server]
     cpus: 2
-    memory: '6GiB'
+    memory: '8GiB'
     disk: '15GiB'
 
 provisioner:
