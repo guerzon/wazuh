@@ -32,11 +32,7 @@ provisioner:
       wazuh_server:
         indexer_jvm_xms: 2g
         indexer_jvm_xmx: 2g
-        indexer_admin_password: 1MoleculeP@ss
-        indexer_kibanaserver_password: 1MoleculeP@ss
-        indexer_manager_password: 1MoleculeP@ss
-        manager_api_password: 1MoleculeP@ss
-        manager_wui_password: 1MoleculeP@ss
+        monopass: 1MoleculeP@ss
 
 verifier:
   name: ansible

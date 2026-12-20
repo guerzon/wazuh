@@ -30,6 +30,16 @@
     notify:
     - Restart wazuh-indexer
 
+  - name: Configure opensearch.yml
+    ansible.builtin.template:
+      src: opensearch.yml.j2
+      dest: /etc/wazuh-indexer/opensearch.yml
+      owner: root
+      group: wazuh-indexer
+      mode: "0640"
+    notify:
+    - Restart wazuh-indexer
+
   - name: Start and enable the wazuh-indexer service
     ansible.builtin.service:
       name: wazuh-indexer
@@ -69,7 +79,7 @@
       url: https://localhost:9200
       ca_path: /etc/wazuh-indexer/export/ca.pem
       user: admin
-      password: "{{ indexer_admin_password }}"
+      password: "{{ monopass }}"
     register: health_output
 
   - name: Print health check output
@@ -97,6 +107,16 @@
       state: present
       update_cache: true
 
+  - name: Configure wazuh-manager.conf
+    ansible.builtin.template:
+      src: wazuh-manager.conf.j2
+      dest: /etc/wazuh-manager/wazuh-manager.conf
+      owner: root
+      group: wazuh-manager
+      mode: "0660"
+    notify:
+    - Restart wazuh-manager
+
   - name: Start and enable the wazuh-manager service
     ansible.builtin.service:
       name: wazuh-manager
@@ -111,3 +131,28 @@
   - name: Print cluster status
     ansible.builtin.debug:
       msg: "{{ cluster_status.stdout.split('\n') }}"
+
+- name: Install Wazuh Dashboard
+  block:
+
+  - name: Install wazuh-dashboard
+    ansible.builtin.apt:
+      name: wazuh-dashboard
+      state: present
+      update_cache: true
+
+  - name: Configure node.options
+    ansible.builtin.template:
+      src: node.options.j2
+      dest: /etc/wazuh-dashboard/node.options
+      owner: root
+      group: wazuh-dashboard
+      mode: "0640"
+    notify:
+    - Restart wazuh-dashboard
+
+  - name: Start and enable the wazuh-dashboard service
+    ansible.builtin.service:
+      name: wazuh-dashboard
+      state: started
+      enabled: true
