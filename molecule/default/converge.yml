@@ -3,4 +3,4 @@
 - name: Converge
   hosts: wazuh_server
   roles:
-    - guerzon.wazuh_server
+    - guerzon.wazuh

@@ -4,7 +4,7 @@ galaxy_info:
   author: Lester Guerzon
   description: Wazuh Server Ansible role
   company: guerzon.net
-  role_name: wazuh_server
+  role_name: wazuh
   namespace: guerzon
   issue_tracker_url: https://github.com/guerzon/wazuh/issues
   license: MIT
